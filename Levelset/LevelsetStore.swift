@@ -21,6 +21,7 @@ final class LevelsetStore: ObservableObject {
     private let database = CKContainer.default().publicCloudDatabase
     private let stateKey = "levelset.state"
     private var pendingWrites: [UUID: Task<Void, Never>] = [:]
+    private var deletedOrDeleting: Set<UUID> = []
 
     init() {
         let state = UserDefaults.standard.data(forKey: "levelset.state")
@@ -39,6 +40,7 @@ final class LevelsetStore: ObservableObject {
     }
 
     func save(_ scale: Scale) async {
+        guard !deletedOrDeleting.contains(scale.id) else { return }
         if let index = scales.firstIndex(where: { $0.id == scale.id }) {
             scales[index] = scale
         } else {
@@ -49,6 +51,7 @@ final class LevelsetStore: ObservableObject {
     }
 
     private func enqueuePublish(_ scale: Scale) async {
+        guard !deletedOrDeleting.contains(scale.id) else { return }
         let previous = pendingWrites[scale.id]
         let task = Task {
             await previous?.value
@@ -82,6 +85,7 @@ final class LevelsetStore: ObservableObject {
     }
 
     func delete(_ scale: Scale) async {
+        guard deletedOrDeleting.insert(scale.id).inserted else { return }
         await pendingWrites[scale.id]?.value
         do {
             let id = CKRecord.ID(recordName: "scale-\(scale.id.uuidString)")
@@ -91,8 +95,10 @@ final class LevelsetStore: ObservableObject {
                 // The scale was never uploaded.
             }
             scales.removeAll { $0.id == scale.id }
+            pendingWrites[scale.id] = nil
             persist()
         } catch {
+            deletedOrDeleting.remove(scale.id)
             errorMessage = "Couldn't delete the shared scale: \(error.localizedDescription)"
         }
     }
