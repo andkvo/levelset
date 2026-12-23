@@ -29,5 +29,21 @@ sharing group: anyone with access to the app's public database may read them,
 and share codes are not authentication. Do not put sensitive information in
 scales or labels. Use “Sync my scales” to retry after an upload error.
 
+## Build the iPhone app
+
+On a Mac with Xcode installed, run:
+
+```sh
+./scripts/build-iphone.sh
+```
+
+The script builds the Release configuration for a generic iPhone device and
+writes `Levelset.app` to `build/DerivedData/Build/Products/Release-iphoneos/`.
+Pass `Debug` as the first argument to build a Debug app, or provide an output
+directory as the second argument. By default, the app is built unsigned. To
+enable automatic signing, set `DEVELOPMENT_TEAM` to your Apple developer team
+ID before running the script. Change the example bundle identifier in Xcode
+before signing.
+
 The platform-independent scale model can be tested with `swift test`. Building
 and testing the iPhone app requires Xcode and Apple signing capabilities.
